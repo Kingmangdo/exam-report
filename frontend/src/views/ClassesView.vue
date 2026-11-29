@@ -130,22 +130,47 @@
       </div>
     </div>
 
-    <!-- 선택된 반의 학생 관리 및 학습 관리 -->
-    <div v-if="selectedClass" class="flex flex-col lg:flex-row gap-6">
-      <!-- 왼쪽: 학생 목록 (35% 너비) -->
-      <div class="lg:w-[35%] lg:flex-shrink-0 bg-white rounded-lg shadow-lg overflow-hidden border flex flex-col">
+    <!-- 선택된 반의 학생 목록 / 최근 4주 진도 / 학습 관리 -->
+    <div
+      v-if="selectedClass"
+      class="class-detail-grid"
+      :class="{ 'students-collapsed': isStudentListCollapsed }"
+    >
+      <!-- 왼쪽: 접을 수 있는 학생 목록 -->
+      <div class="bg-white rounded-lg shadow-lg overflow-hidden border flex flex-col min-w-0">
         <div class="p-3 bg-gray-50 border-b flex justify-between items-center">
-          <h3 class="text-base font-bold text-gray-800">학생 목록</h3>
-          <button
-            v-if="!isStaff"
-            @click="openStudentAssignModal"
-            class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition text-sm"
-          >
-            추가/변경
-          </button>
+          <h3 class="text-base font-bold text-gray-800">{{ isStudentListCollapsed ? '학생' : '학생 목록' }}</h3>
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              @click="toggleStudentList"
+              class="px-2 py-1 bg-white border text-gray-700 rounded hover:bg-gray-100 transition text-xs font-bold"
+              :title="isStudentListCollapsed ? '학생 상세 펼치기' : '학생 이름만 보기'"
+            >
+              {{ isStudentListCollapsed ? '펼치기' : '접기' }}
+            </button>
+            <button
+              v-if="!isStaff && !isStudentListCollapsed"
+              @click="openStudentAssignModal"
+              class="px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition text-sm"
+            >
+              추가/변경
+            </button>
+          </div>
         </div>
-        <div class="flex-1 overflow-y-auto max-h-[600px]">
-          <table class="w-full divide-y divide-gray-200 table-fixed">
+        <div class="flex-1 overflow-y-auto max-h-[720px]">
+          <div v-if="isStudentListCollapsed" class="divide-y divide-gray-100">
+            <button
+              v-for="student in sortedClassStudents"
+              :key="student.id"
+              type="button"
+              class="w-full px-3 py-2.5 text-left text-sm font-bold text-gray-900 hover:bg-blue-50 hover:text-primary transition break-words"
+              @click="openCounselingModal(student)"
+            >
+              {{ student.name }}
+            </button>
+          </div>
+          <table v-else class="w-full divide-y divide-gray-200 table-fixed">
             <thead class="bg-gray-50">
               <tr>
                 <th class="px-2 py-2 text-left text-sm font-bold text-gray-600 w-[18%]">이름</th>
@@ -185,8 +210,35 @@
         </div>
       </div>
 
-      <!-- 오른쪽: 반별 학습 관리 및 보강 관리 (65% 너비) -->
-      <div class="lg:flex-1 bg-white rounded-lg shadow-lg overflow-hidden border flex flex-col">
+      <!-- 가운데: 최근 4주 진도. 내용은 자르지 않고 전체 표시 -->
+      <div class="bg-white rounded-lg shadow-lg overflow-hidden border flex flex-col min-w-0">
+        <div class="p-3 bg-indigo-50 border-b">
+          <h3 class="text-base font-bold text-indigo-900">최근 4주 진도</h3>
+          <p class="text-[11px] text-indigo-600 mt-0.5">오늘 기준 28일 · 최신순</p>
+        </div>
+        <div class="divide-y divide-gray-100">
+          <button
+            v-for="log in fourWeekProgressLogs"
+            :key="log.id || `${log.class_id}-${log.log_date}`"
+            type="button"
+            class="w-full p-3 text-left hover:bg-indigo-50 transition"
+            :class="{ 'bg-blue-50': learningLogDate === log.log_date }"
+            @click="selectLogDate(log.log_date)"
+            title="이 날짜의 학습일지 열기"
+          >
+            <div class="text-xs font-extrabold text-indigo-700 mb-1.5">
+              {{ formatDateWithDay(log.log_date) }}
+            </div>
+            <div class="text-sm leading-6 text-gray-800 font-medium whitespace-pre-wrap break-words">{{ log.progress }}</div>
+          </button>
+          <div v-if="fourWeekProgressLogs.length === 0" class="px-4 py-12 text-center text-sm text-gray-400">
+            최근 4주간 입력된 진도가 없습니다.
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 기존 학습 관리 -->
+      <div class="bg-white rounded-lg shadow-lg overflow-hidden border flex flex-col min-w-0">
         <!-- 탭 메뉴 -->
         <div class="flex border-b">
           <button 
@@ -214,37 +266,9 @@
             </div>
           </div>
           
-          <div class="grid grid-cols-1 md:grid-cols-4 min-h-[400px]">
-            <!-- 최근 3주 기록 목록 (사이드바) -->
-            <div class="md:col-span-1 border-r bg-gray-50 p-4 overflow-y-auto max-h-[600px]">
-              <h4 class="text-sm font-bold text-gray-600 uppercase mb-4 px-1">최근 3주 기록</h4>
-              <div class="space-y-2">
-                <button
-                  v-for="log in recentLogDates"
-                  :key="log.log_date"
-                  @click="selectLogDate(log.log_date)"
-                  class="w-full text-left px-3 py-2.5 rounded-lg text-sm transition shadow-sm"
-                  :class="learningLogDate === log.log_date ? 'bg-primary text-white' : (log.log_date === getTodayFull() ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200' : 'bg-white hover:bg-gray-200 text-gray-700 border border-gray-100')"
-                >
-                  <div class="font-bold">
-                    {{ formatDateWithDay(log.log_date) }}
-                    <span v-if="log.log_date === getTodayFull()" class="text-xs ml-1">(오늘)</span>
-                  </div>
-                  <div v-if="log.homework" class="mt-1 text-xs truncate" :class="learningLogDate === log.log_date ? 'text-blue-100' : 'text-gray-500'">
-                    📝 {{ getHomeworkSummary(log.homework).substring(0, 20) }}{{ getHomeworkSummary(log.homework).length > 20 ? '...' : '' }}
-                    <span v-if="hasHomeworkDueInLog(log.homework) || (log.homework_deadline === getTodayFull())" class="ml-1" :class="learningLogDate === log.log_date ? 'text-yellow-200 font-bold' : 'text-red-600 font-bold'">
-                      🔔오늘검사
-                    </span>
-                  </div>
-                </button>
-                <div v-if="recentLogDates.length === 0" class="text-center py-8 text-gray-400 text-xs">
-                  기록 없음
-                </div>
-              </div>
-            </div>
-
-            <!-- 입력 및 상세 내용 -->
-            <div class="md:col-span-3 p-6 space-y-6">
+          <div class="min-h-[400px]">
+            <!-- 기존 입력 및 상세 내용 -->
+            <div class="p-5 space-y-6">
               <div class="grid grid-cols-1 gap-6">
                 <div class="flex gap-4">
                   <div class="w-[65%]">
@@ -613,6 +637,7 @@ const selectedClass = ref<any>(null);
 const classStudents = ref<any[]>([]);
 const allStudents = ref<Student[]>([]);
 const loading = ref(false);
+const isStudentListCollapsed = ref(localStorage.getItem('class-student-list-collapsed') !== 'false');
 
 const learningLogDate = ref(getTodayFull());
 const activeRightTab = ref<'learning' | 'supplementary'>('learning');
@@ -692,9 +717,14 @@ const learningLog = ref({
 });
 const savingLog = ref(false);
 const saveStatus = ref('');
-const recentLogDates = ref<any[]>([]);
+const fourWeekProgressLogs = ref<any[]>([]);
 const todayDueHomeworks = ref<any[]>([]);
 const homeworkDueToday = ref<any[]>([]);
+
+const toggleStudentList = () => {
+  isStudentListCollapsed.value = !isStudentListCollapsed.value;
+  localStorage.setItem('class-student-list-collapsed', String(isStudentListCollapsed.value));
+};
 
 const getTodayWeekday = () => {
   const now = new Date();
@@ -810,36 +840,6 @@ const serializeHomeworks = (homeworks: any[]) => {
     homework: JSON.stringify(filtered),
     homework_deadline: filtered[0]?.deadline || ''
   };
-};
-
-// 숙제 목록에서 사이드바 표시용 요약 텍스트
-const getHomeworkSummary = (homework: string) => {
-  if (!homework) return '';
-  try {
-    const parsed = JSON.parse(homework);
-    if (Array.isArray(parsed)) {
-      const items = parsed.filter((h: any) => h.content).map((h: any) => h.content);
-      return items.join(', ');
-    }
-  } catch (e) {
-    return homework;
-  }
-  return homework;
-};
-
-// 숙제 목록에서 오늘 검사할 것이 있는지
-const hasHomeworkDueInLog = (homework: string) => {
-  const today = getTodayFull();
-  if (!homework) return false;
-  try {
-    const parsed = JSON.parse(homework);
-    if (Array.isArray(parsed)) {
-      return parsed.some((h: any) => h.deadline === today && h.content);
-    }
-  } catch (e) {
-    // 구형 데이터: homework_deadline 필드로 체크 (사이드바에서 별도 처리)
-  }
-  return false;
 };
 
 // 학생 정렬: 최근 상담일자 순 (상담일자가 없는 학생은 뒤로)
@@ -1080,7 +1080,7 @@ const selectClass = async (item: any) => {
       classStudents.value = studentsWithCounseling;
     }
     await fetchLearningLog();
-    await fetchRecentLogs();
+    await fetchFourWeekProgressLogs();
     await fetchSupplementaryHistory(); // 보강 히스토리 로드
   } catch (err) {
     console.error('반 학생 로드 실패:', err);
@@ -1102,15 +1102,27 @@ const toggleClassSelection = async (item: any) => {
   }
 };
 
-const fetchRecentLogs = async () => {
+const fetchFourWeekProgressLogs = async () => {
   if (!selectedClass.value) return;
   try {
-    const response = await classApi.getRecentLogDates(selectedClass.value.id);
+    const response = await classApi.getAllLogs(selectedClass.value.id);
     if (response.data.success) {
-      recentLogDates.value = response.data.data || [];
+      const cutoff = new Date();
+      cutoff.setHours(0, 0, 0, 0);
+      cutoff.setDate(cutoff.getDate() - 27);
+      const cutoffDate = [
+        cutoff.getFullYear(),
+        String(cutoff.getMonth() + 1).padStart(2, '0'),
+        String(cutoff.getDate()).padStart(2, '0')
+      ].join('-');
+
+      fourWeekProgressLogs.value = (response.data.data || []).filter((log: any) =>
+        log.log_date >= cutoffDate && typeof log.progress === 'string' && log.progress.trim() !== ''
+      );
     }
   } catch (err) {
-    console.error('최근 로그 날짜 로드 실패:', err);
+    console.error('최근 4주 진도 로드 실패:', err);
+    fourWeekProgressLogs.value = [];
   }
 };
 
@@ -1205,7 +1217,7 @@ const saveLearningLog = async () => {
       updated_by: learningLog.value.updated_by
     });
     saveStatus.value = '저장 완료!';
-    await fetchRecentLogs(); // 최근 기록 목록 갱신
+    await fetchFourWeekProgressLogs(); // 최근 4주 진도 갱신
     await fetchHomeworkDue(); // 배너 갱신
     await fetchClasses(); // 클래스 카드 배지 및 상단 대시보드 갱신
     setTimeout(() => {
@@ -1615,6 +1627,25 @@ watch(
 </script>
 
 <style scoped>
+.class-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1280px) {
+  .class-detail-grid {
+    grid-template-columns: minmax(320px, 1fr) minmax(300px, 0.9fr) minmax(560px, 1.7fr);
+    min-width: 1220px;
+  }
+
+  .class-detail-grid.students-collapsed {
+    grid-template-columns: 150px minmax(320px, 0.9fr) minmax(590px, 1.8fr);
+    min-width: 1100px;
+  }
+}
+
 .bg-primary {
   background-color: #1e3a8a;
 }
