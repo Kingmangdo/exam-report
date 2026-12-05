@@ -156,6 +156,42 @@ export const classApi = {
 };
 
 // 보�? �?�?API
+export const wordScheduleApi = {
+  getBooks: () => api.get<ApiResponse<any[]>>('/word-schedule/books'),
+  createBook: (data: { name: string; unit_label: string; total_units: number; words_per_unit: number }) =>
+    api.post<ApiResponse<any>>('/word-schedule/books', data),
+  getClasses: () => api.get<ApiResponse<any[]>>('/word-schedule/classes'),
+  updatePlan: (classId: number, data: { korean_ratio?: number; paused?: boolean }) =>
+    api.put<ApiResponse<any>>(`/word-schedule/classes/${classId}/plan`, data),
+  attachBook: (classId: number, bookId: number) =>
+    api.post<ApiResponse<any>>(`/word-schedule/classes/${classId}/books`, { book_id: bookId }),
+  updateAssignment: (assignmentId: number, data: Record<string, number>) =>
+    api.put<ApiResponse<any>>(`/word-schedule/assignments/${assignmentId}`, data),
+  detachBook: (assignmentId: number) =>
+    api.delete<ApiResponse<void>>(`/word-schedule/assignments/${assignmentId}`),
+  getStudents: (classId: number) => api.get<ApiResponse<any[]>>(`/word-schedule/classes/${classId}/students`),
+  getConfirmedDates: (classId: number) => api.get<ApiResponse<string[]>>(`/word-schedule/classes/${classId}/confirmed-dates`),
+  confirm: (classId: number, data: { test_date: string; note?: string }) =>
+    api.post<ApiResponse<any>>(`/word-schedule/classes/${classId}/confirm`, data),
+  getStudentLogs: (studentId: number) => api.get<ApiResponse<any[]>>(`/word-schedule/students/${studentId}/logs`),
+  makeIndividual: (studentId: number, classId: number) =>
+    api.post<ApiResponse<void>>(`/word-schedule/students/${studentId}/individual`, { class_id: classId }),
+  returnToClass: (studentId: number) => api.delete<ApiResponse<void>>(`/word-schedule/students/${studentId}/individual`),
+  addTrack: (studentId: number, bookId: number) =>
+    api.post<ApiResponse<any>>(`/word-schedule/students/${studentId}/tracks`, { book_id: bookId }),
+  updateTrack: (trackId: number, data: Record<string, number>) =>
+    api.put<ApiResponse<any>>(`/word-schedule/tracks/${trackId}`, data),
+  removeTrack: (trackId: number) => api.delete<ApiResponse<void>>(`/word-schedule/tracks/${trackId}`),
+  getSendConfig: () => api.get<ApiResponse<{ template_ready: boolean }>>('/word-schedule/send-config'),
+  previewLog: (logId: number) => api.get<ApiResponse<any>>(`/word-schedule/logs/${logId}/preview`),
+  sendLog: (logId: number) => api.post<ApiResponse<any>>(`/word-schedule/logs/${logId}/send`),
+  sendClass: (classId: number, testDate: string) =>
+    api.post<ApiResponse<any>>(`/word-schedule/classes/${classId}/send`, { test_date: testDate }),
+  getPublic: (token: string) => api.get<ApiResponse<any>>(`/word-public/${token}`),
+  resolveMove: (studentId: number, classId: number, mode: 'join' | 'keep') =>
+    api.post<ApiResponse<void>>(`/word-schedule/students/${studentId}/move`, { class_id: classId, mode })
+};
+
 export const supplementaryApi = {
   getSessions: (classId: number, startDate?: string, endDate?: string) => {
     return api.get<ApiResponse<any[]>>(`/supplementary/class/${classId}`, { params: { start_date: startDate, end_date: endDate } });

@@ -44,6 +44,12 @@ const routes: RouteRecordRaw[] = [
         meta: { teacherOrAdmin: true }
       },
       {
+        path: 'word-schedule',
+        name: 'word-schedule',
+        component: () => import('../views/WordScheduleView.vue'),
+        meta: { teacherOrAdmin: true, title: '단어 스케줄' }
+      },
+      {
         path: 'supplementary',
         name: 'supplementary-dashboard',
         component: () => import('../views/SupplementaryCalendarView.vue'),
@@ -180,6 +186,12 @@ const routes: RouteRecordRaw[] = [
     meta: { public: true }
   },
   {
+    path: '/word/:token',
+    name: 'word-public',
+    component: () => import('../views/WordPublicView.vue'),
+    meta: { public: true }
+  },
+  {
     path: '/report/level-test/:token',
     name: 'level-test-report',
     component: () => import('../views/LevelTestReportView.vue'),
@@ -273,6 +285,8 @@ router.afterEach((to) => {
   setRobots('noindex, nofollow')
   if (to.path.startsWith('/report')) {
     document.title = '독강영어 성적표'
+  } else if (to.path.startsWith('/word/')) {
+    document.title = '독강영어 단어시험 범위'
   } else if (to.path === '/login') {
     document.title = '로그인 | 독강영어 ERP'
   } else {

@@ -83,6 +83,8 @@ import dailyBoardRouter from './routes/dailyBoard.js';
 import attendanceRouter from './routes/attendance.js';
 import softLandingRouter from './routes/softLanding.js';
 import warningsRouter from './routes/warnings.js';
+import wordScheduleRouter from './routes/wordSchedule.js';
+import wordSchedulePublicRouter from './routes/wordSchedulePublic.js';
 
 app.use('/api/students', studentsRouter);
 app.use('/api/scores', scoresRouter);
@@ -104,6 +106,8 @@ app.use('/api/daily-board', dailyBoardRouter);
 app.use('/api/attendance', attendanceRouter);
 app.use('/api/soft-landing', softLandingRouter);
 app.use('/api/warnings', warningsRouter);
+app.use('/api/word-schedule', wordScheduleRouter);
+app.use('/api/word-public', wordSchedulePublicRouter);
 
 // Start server
 app.listen(PORT, '0.0.0.0', () => {
