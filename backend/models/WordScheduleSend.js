@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { supabase } from './supabase.js';
-import { WordScheduleRun, computePart } from './WordScheduleRun.js';
+import { WordScheduleRun, computePart, studentPhoneOf } from './WordScheduleRun.js';
 import { sendAligoAlimtalk } from '../utils/kakaoHandler.js';
 import { renderWordMessage, isAligoSuccess } from '../utils/wordMessage.js';
 
@@ -36,7 +36,7 @@ export class WordScheduleSend {
   static async loadLog(logId) {
     const { data, error } = await supabase
       .from('word_send_logs')
-      .select('*, students(id, name, phone)')
+      .select('*, students(id, name, phone, student_no)')
       .eq('id', logId)
       .single();
     if (error || !data) throw new Error('발송 기록을 찾을 수 없습니다.');
@@ -60,7 +60,7 @@ export class WordScheduleSend {
     const log = await this.loadLog(logId);
     return {
       message: await this.buildMessage(log),
-      receiver: log.students?.phone || null,
+      receiver: studentPhoneOf(log.students) || null,
       template_ready: this.config().template_ready
     };
   }
@@ -69,7 +69,7 @@ export class WordScheduleSend {
     const code = templateCode();
     if (!code) throw new Error('알리고 단어시험 템플릿이 아직 연결되지 않았습니다.');
 
-    const phone = String(log.students?.phone || '').replace(/\D/g, '');
+    const phone = studentPhoneOf(log.students);
     if (!phone) {
       await supabase.from('word_send_logs').update({ send_status: 'skipped', send_error: '학생 번호 없음' }).eq('id', log.id);
       return { status: 'skipped', reason: '학생 번호 없음' };
@@ -113,7 +113,7 @@ export class WordScheduleSend {
 
     const { data: logs, error } = await supabase
       .from('word_send_logs')
-      .select('*, students(id, name, phone)')
+      .select('*, students(id, name, phone, student_no)')
       .eq('class_id', classId)
       .eq('test_date', testDate)
       .eq('kind', 'test')

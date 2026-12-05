@@ -35,6 +35,15 @@ const advanceValues = (row) => {
 const splitClassNames = (value) =>
   String(value || '').split(',').map(v => v.trim()).filter(Boolean);
 
+// 학생 본인 번호: 학생 관리의 `학생 번호(student_no)`를 우선 쓰고, 없으면 `phone`을 쓴다.
+export const studentPhoneOf = (student) => {
+  for (const v of [student?.student_no, student?.phone]) {
+    const digits = String(v || '').replace(/\D/g, '');
+    if (digits) return digits;
+  }
+  return '';
+};
+
 export class WordScheduleRun {
   static async getClass(classId) {
     const { data, error } = await supabase.from('classes').select('id, name').eq('id', classId).single();
@@ -56,7 +65,7 @@ export class WordScheduleRun {
   static async classStudents(className) {
     const { data, error } = await supabase
       .from('students')
-      .select('id, name, class_name, phone, parent_phone, school, grade')
+      .select('id, name, class_name, phone, student_no, parent_phone, school, grade')
       .ilike('class_name', `%${className}%`)
       .order('name', { ascending: true });
     if (error) throw new Error(error.message);
@@ -110,7 +119,7 @@ export class WordScheduleRun {
         name: s.name,
         school: s.school,
         grade: s.grade,
-        has_phone: Boolean(String(s.phone || '').replace(/\D/g, '')),
+        has_phone: Boolean(studentPhoneOf(s)),
         mode: own.length ? 'individual' : 'class',
         tracks: own,
         next_parts: rows.map(r => computePart(r, 0)),
