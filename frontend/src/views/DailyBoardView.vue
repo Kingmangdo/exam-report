@@ -37,6 +37,43 @@
       </div>
     </div>
 
+    <!-- 공지: 날짜와 상관없이 항상 표시되는 메모장 -->
+    <div class="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-amber-900 flex items-center gap-2">
+          <span>📢</span> 공지
+        </h3>
+        <div v-if="isAdmin" class="flex items-center gap-2">
+          <template v-if="noticeEditing">
+            <button class="px-3 py-1 text-xs font-bold rounded bg-primary text-white disabled:opacity-50" :disabled="noticeSaving" @click="saveNotice">
+              {{ noticeSaving ? '저장 중...' : '저장' }}
+            </button>
+            <button class="px-3 py-1 text-xs font-bold rounded border bg-white text-gray-700" @click="cancelNoticeEdit">취소</button>
+          </template>
+          <button v-else class="px-3 py-1 text-xs font-bold rounded border bg-white text-gray-700" @click="startNoticeEdit">수정</button>
+        </div>
+      </div>
+
+      <textarea
+        v-if="noticeEditing"
+        v-model="noticeDraft"
+        rows="6"
+        placeholder="공지 내용을 적어 주세요. 구글 시트 주소(https://...)를 적으면 클릭할 수 있는 링크가 됩니다."
+        class="w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-2 focus:ring-primary outline-none"
+      ></textarea>
+      <div v-else-if="notice.content" class="text-sm text-gray-800 whitespace-pre-wrap break-words">
+        <template v-for="(part, i) in noticeParts" :key="i">
+          <a v-if="part.url" :href="part.url" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-bold">{{ part.text }}</a>
+          <template v-else>{{ part.text }}</template>
+        </template>
+      </div>
+      <div v-else class="text-sm text-gray-400">등록된 공지가 없습니다.<template v-if="isAdmin"> 수정을 눌러 작성하세요.</template></div>
+
+      <div v-if="notice.updated_at && !noticeEditing" class="mt-2 text-[11px] text-gray-500">
+        마지막 수정 {{ formatNoticeTime(notice.updated_at) }}<template v-if="notice.updated_by"> · {{ notice.updated_by }}</template>
+      </div>
+    </div>
+
     <div v-if="isLoading" class="flex justify-center py-20">
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
     </div>
@@ -313,7 +350,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { dailyBoardApi, classApi, supplementaryApi } from '../services/api';
+import { dailyBoardApi, classApi, supplementaryApi, noticeApi } from '../services/api';
 import * as XLSX from 'xlsx';
 
 import { getTodayFull } from '../utils/date';
@@ -331,6 +368,67 @@ const route = useRoute();
 const userJson = localStorage.getItem('user');
 const user = userJson ? JSON.parse(userJson) : null;
 const isAdmin = user?.role === 'admin';
+
+// ----- 공지 (날짜와 무관한 상시 메모) -----
+const notice = ref({ content: '', updated_by: '', updated_at: null as string | null });
+const noticeEditing = ref(false);
+const noticeDraft = ref('');
+const noticeSaving = ref(false);
+
+// https:// 또는 www. 로 시작하는 주소만 링크로 만든다. v-html을 쓰지 않아 다른 내용은 그대로 글자로 표시된다.
+const noticeParts = computed(() => {
+  const parts: { text: string; url?: string }[] = [];
+  const regex = /(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+  const text = notice.value.content;
+  let last = 0;
+  for (const m of text.matchAll(regex)) {
+    const index = m.index ?? 0;
+    // 문장 끝의 마침표·쉼표·괄호는 주소에서 뺀다.
+    const raw = m[0].replace(/[.,;:!?)\]]+$/, '');
+    if (index > last) parts.push({ text: text.slice(last, index) });
+    parts.push({ text: raw, url: /^https?:\/\//i.test(raw) ? raw : `https://${raw}` });
+    last = index + raw.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+});
+
+const formatNoticeTime = (value: string) => {
+  const d = new Date(value);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+const loadNotice = async () => {
+  try {
+    const res = await noticeApi.get();
+    if (res.data.data) notice.value = res.data.data;
+  } catch (e) {
+    console.error('공지 불러오기 실패:', e);
+  }
+};
+
+const startNoticeEdit = () => {
+  noticeDraft.value = notice.value.content;
+  noticeEditing.value = true;
+};
+
+const cancelNoticeEdit = () => {
+  noticeEditing.value = false;
+};
+
+const saveNotice = async () => {
+  noticeSaving.value = true;
+  try {
+    const res = await noticeApi.save(noticeDraft.value);
+    notice.value = res.data.data;
+    noticeEditing.value = false;
+  } catch (e: any) {
+    alert(e?.response?.data?.message || '공지 저장에 실패했습니다.');
+  } finally {
+    noticeSaving.value = false;
+  }
+};
 
 const selectedDate = ref(getTodayFull());
 const isLoading = ref(false);
@@ -728,6 +826,7 @@ onMounted(() => {
   // 컴포넌트가 마운트될 때 무조건 오늘 날짜로 초기화
   selectedDate.value = getTodayFull();
   fetchBoardData();
+  loadNotice();
 });
 
 // 라우트가 변경되어 다시 이 페이지로 올 때도 오늘 날짜로 초기화

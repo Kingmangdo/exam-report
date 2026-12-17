@@ -537,6 +537,11 @@ export const dailyBoardApi = {
   saveBoard: (date: string, data: any) => api.post<ApiResponse<any>>(`/daily-board/${date}`, data)
 };
 
+export const noticeApi = {
+  get: () => api.get<ApiResponse<{ content: string; updated_by: string; updated_at: string | null }>>('/notice'),
+  save: (content: string) => api.put<ApiResponse<any>>('/notice', { content })
+};
+
 export const softLandingApi = {
   getStudents: () => api.get<ApiResponse<any[]>>('/soft-landing/students'),
   updateExclusion: (studentId: number, excluded: boolean, excludedReason?: string) => 

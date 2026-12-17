@@ -85,6 +85,7 @@ import softLandingRouter from './routes/softLanding.js';
 import warningsRouter from './routes/warnings.js';
 import wordScheduleRouter from './routes/wordSchedule.js';
 import wordSchedulePublicRouter from './routes/wordSchedulePublic.js';
+import noticeRouter from './routes/notice.js';
 
 app.use('/api/students', studentsRouter);
 app.use('/api/scores', scoresRouter);
@@ -108,6 +109,7 @@ app.use('/api/soft-landing', softLandingRouter);
 app.use('/api/warnings', warningsRouter);
 app.use('/api/word-schedule', wordScheduleRouter);
 app.use('/api/word-public', wordSchedulePublicRouter);
+app.use('/api/notice', noticeRouter);
 
 // Start server
 app.listen(PORT, '0.0.0.0', () => {
