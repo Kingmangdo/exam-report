@@ -997,10 +997,11 @@ const downloadMonthlyExcel = async () => {
   }
 
   try {
+    // 성적의 시험일(exam_date)은 "YY-MM-DD" 형식으로 저장되어 있으므로 같은 형식으로 조회한다.
     const [year, month] = monthStr.split('-');
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const startDate = `${monthStr}-01`;
-    const endDate = `${monthStr}-${lastDay}`;
+    const yy = year.slice(2);
+    const startDate = `${yy}-${month}-01`;
+    const endDate = `${yy}-${month}-31`;
 
     const params: any = { start_date: startDate, end_date: endDate };
     if (filters.value.class_name) params.class_name = filters.value.class_name;
@@ -1014,10 +1015,15 @@ const downloadMonthlyExcel = async () => {
         return;
       }
 
+      // 화면에 보이는 목록이 아니라 선택한 달의 데이터 기준으로 RT·단어 열 개수를 정한다.
+      const maxRtCount = { value: Math.max(0, ...monthlyScores.map((s: any) => s.rt_details?.length || 0)) };
+      const maxWordCount = { value: Math.max(0, ...monthlyScores.map((s: any) => s.word_details?.length || 0)) };
+
       const excelData = monthlyScores.map((score: any) => {
         const row: any = {
           '날짜': score.exam_date,
           '학생명': score.student_name || '-',
+          '학년': score.grade || '-',
         };
 
         // RT 점수
@@ -1062,6 +1068,13 @@ const downloadMonthlyExcel = async () => {
           row['단어'] = isWordExempt ? '해당없음' : (score.word_score !== null ? `${score.word_score.toFixed(1)}${score.word_score <= 84 && score.word_details?.some(w => !w.exempt) ? ' (재시험)' : ''}` : '-');
         }
 
+        // 이달의 단어왕 집계 검증용: 결석·재시험·해당없음을 뺀 첫 점수의 맞힌 개수
+        const countedWords = (score.word_details || []).filter((w: any) => !w.exempt && !w.retest);
+        const isAbsent = !(score.average_score > 0);
+        row['단어왕 집계(맞힌 개수)'] = isAbsent || countedWords.length === 0
+          ? 0
+          : countedWords.reduce((sum: number, w: any) => sum + (Number(w.correct) || 0), 0);
+
         row['과제'] = score.assignment_exempt ? '해당없음' : (score.assignment_score !== null ? score.assignment_score.toFixed(1) : '-');
         row['평균'] = score.average_score !== null ? score.average_score.toFixed(1) : '-';
         row['발송 상태'] = score.kakao_status === 'success' ? '발송완료' : (score.kakao_status === 'fail' ? '발송실패' : '미발송');
@@ -1072,7 +1085,7 @@ const downloadMonthlyExcel = async () => {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(excelData);
 
-      const colWidths = [{ wch: 15 }, { wch: 15 }];
+      const colWidths = [{ wch: 15 }, { wch: 15 }, { wch: 8 }];
       if (maxRtCount.value > 0) {
         for (let i = 0; i < maxRtCount.value; i++) colWidths.push({ wch: 10 });
       } else {
@@ -1083,7 +1096,7 @@ const downloadMonthlyExcel = async () => {
       } else {
         colWidths.push({ wch: 15 });
       }
-      colWidths.push({ wch: 10 }, { wch: 10 }, { wch: 15 });
+      colWidths.push({ wch: 20 }, { wch: 10 }, { wch: 10 }, { wch: 15 });
       ws['!cols'] = colWidths;
 
       XLSX.utils.book_append_sheet(wb, ws, 'Daily Report');
