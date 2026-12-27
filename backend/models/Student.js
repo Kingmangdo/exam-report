@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { withGrade, gradeColumnsFor } from '../utils/grade.js';
 
 const toClassNames = (class_name) => {
   if (Array.isArray(class_name)) {
@@ -8,7 +9,7 @@ const toClassNames = (class_name) => {
 };
 
 const withClasses = (student) => ({
-  ...student,
+  ...withGrade(student),
   classes: student.class_name ? student.class_name.split(',').map(c => c.trim()).filter(c => c) : []
 });
 
@@ -34,10 +35,6 @@ export class Student {
       query = query.ilike('class_name', `%${className}%`);
     }
 
-    if (filters.grade) {
-      query = query.eq('grade', filters.grade);
-    }
-
     if (filters.search) {
       const searchTerm = `%${filters.search}%`;
       query = query.ilike('name', searchTerm);
@@ -54,6 +51,13 @@ export class Student {
 
     let result = (data || []).map(withClasses);
     
+    // 학년 필터: 자동 상승이 반영된 현재 학년 기준으로 메모리에서 필터링
+    if (filters.grade) {
+      result = result.filter(student =>
+        String(student.grade_label) === String(filters.grade) || String(student.grade) === String(filters.grade)
+      );
+    }
+
     // class_name 필터가 있는 경우, 메모리에서 정확히 필터링 (공백 처리 및 OR 조건)
     if (filters.class_name) {
       const className = filters.class_name.trim();
@@ -80,7 +84,7 @@ export class Student {
 
   // 학생 등록
   static async create(data) {
-    const { name, student_no, grade, school, teacher_name, class_name, phone, parent_name, parent_phone, monthly_tuition, created_at } = data;
+    const { name, student_no, grade, grade_label, school, teacher_name, class_name, phone, parent_name, parent_phone, monthly_tuition, created_at } = data;
     const classNames = toClassNames(class_name);
 
     const insertData = {
@@ -95,6 +99,10 @@ export class Student {
       parent_phone,
       monthly_tuition: monthly_tuition || 0
     };
+
+    // 학년: 선택값(예: 중2)을 이어 붙인 학년 + 입력 학원 연도로 저장한다.
+    const gradeCols = gradeColumnsFor(grade_label || grade, school);
+    if (gradeCols) Object.assign(insertData, gradeCols);
 
     // 등록일시가 지정된 경우 사용, 없으면 DB 기본값(now()) 사용
     if (created_at) {
@@ -119,7 +127,23 @@ export class Student {
 
     if (data.name !== undefined) updateData.name = data.name;
     if (data.student_no !== undefined) updateData.student_no = data.student_no || null;
-    if (data.grade !== undefined) updateData.grade = data.grade || null;
+    const gradeInput = data.grade_label !== undefined ? data.grade_label : data.grade;
+    if (gradeInput !== undefined) {
+      if (!gradeInput) {
+        updateData.grade = null;
+        updateData.grade_seq = null;
+        updateData.grade_base_year = null;
+      } else {
+        let schoolName = data.school;
+        if (schoolName === undefined) {
+          const { data: cur } = await supabase.from('students').select('school').eq('id', id).single();
+          schoolName = cur?.school;
+        }
+        const gradeCols = gradeColumnsFor(gradeInput, schoolName);
+        if (gradeCols) Object.assign(updateData, gradeCols);
+        else if (data.grade_label === undefined) updateData.grade = data.grade;
+      }
+    }
     if (data.school !== undefined) updateData.school = data.school || null;
     if (data.teacher_name !== undefined) updateData.teacher_name = data.teacher_name || null;
     if (data.class_name !== undefined) updateData.class_name = toClassNames(data.class_name);
@@ -181,6 +205,6 @@ export class Student {
       .select('*')
       .like('parent_phone', pattern);
     if (error) throw new Error(error.message);
-    return data || [];
+    return (data || []).map(withGrade);
   }
 }

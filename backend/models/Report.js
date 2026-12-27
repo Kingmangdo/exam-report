@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { withGrade } from '../utils/grade.js';
 import { Score } from './Score.js';
 import { Setting } from './Setting.js';
 import { supabase } from './supabase.js';
@@ -161,7 +162,7 @@ export class Report {
       student: {
         id: student.id,
         name: student.name,
-        grade: student.grade,
+        grade: withGrade(student).grade,
         class_name: score.class_name || student.class_name  // 실제 성적이 입력된 반 이름 사용
       },
       score: {

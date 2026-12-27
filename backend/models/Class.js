@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { withGrade } from '../utils/grade.js';
 
 export class Class {
   // 모든 반 조회 (학생 수 포함 - 성능 최적화)
@@ -191,7 +192,7 @@ export class Class {
       .order('name', { ascending: true });
     
     if (error) throw new Error(error.message);
-    return data || [];
+    return (data || []).map(s => withGrade(s));
   }
 
   // 일자별 학습 로그 조회

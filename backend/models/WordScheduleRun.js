@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { withGrade } from '../utils/grade.js';
 
 const toInt = (value) => {
   const n = Number(value);
@@ -65,11 +66,11 @@ export class WordScheduleRun {
   static async classStudents(className) {
     const { data, error } = await supabase
       .from('students')
-      .select('id, name, class_name, phone, student_no, parent_phone, school, grade')
+      .select('id, name, class_name, phone, student_no, parent_phone, school, grade, grade_seq, grade_base_year')
       .ilike('class_name', `%${className}%`)
       .order('name', { ascending: true });
     if (error) throw new Error(error.message);
-    return (data || []).filter(s => splitClassNames(s.class_name).includes(className));
+    return (data || []).filter(s => splitClassNames(s.class_name).includes(className)).map(s => withGrade(s));
   }
 
   static async tracksFor(studentIds) {

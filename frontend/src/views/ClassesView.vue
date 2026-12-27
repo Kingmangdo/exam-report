@@ -185,7 +185,7 @@
                   {{ student.name }}
                 </td>
                 <td class="px-2 py-2.5 text-sm text-gray-700 font-bold cursor-pointer" @click="openCounselingModal(student)">
-                  {{ student.school || '-' }}<br/>{{ student.grade || '-' }}
+                  {{ student.school || '-' }}<br/>{{ student.grade_label || student.grade || '-' }}
                 </td>
                 <td class="px-2 py-2.5 text-sm text-gray-600 cursor-pointer" @click="openCounselingModal(student)">
                   <div class="flex flex-col gap-0.5">
@@ -568,7 +568,7 @@
           </select>
           <select v-model="assignModalFilters.grade" class="px-4 py-2 border rounded-lg text-sm">
             <option value="">전체 학년</option>
-            <option v-for="n in 6" :key="n" :value="n.toString()">{{ n }}학년</option>
+            <option v-for="g in ['초6', '중1', '중2', '중3', '고1', '고2', '고3']" :key="g" :value="g">{{ g }}</option>
           </select>
         </div>
 
@@ -589,7 +589,7 @@
                   <input type="checkbox" :value="s.id" v-model="selectedStudentIds" class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer" />
                 </td>
                 <td class="px-4 py-2 font-medium">{{ s.name }}</td>
-                <td class="px-4 py-2 text-sm text-gray-600">{{ s.school || '-' }} / {{ s.grade ? s.grade + '학년' : '-' }}</td>
+                <td class="px-4 py-2 text-sm text-gray-600">{{ s.school || '-' }} / {{ s.grade_label || (s.grade ? s.grade + '학년' : '-') }}</td>
                 <td class="px-4 py-2 text-sm text-gray-600">{{ formatPhone((s as any).student_no) }}</td>
                 <td class="px-4 py-2 text-xs text-gray-500">{{ s.class_name || '-' }}</td>
               </tr>
@@ -1003,7 +1003,7 @@ const filteredAllStudents = computed(() => {
   }
   
   if (assignModalFilters.value.grade) {
-    filtered = filtered.filter(s => s.grade === assignModalFilters.value.grade);
+    filtered = filtered.filter(s => (s as any).grade_label === assignModalFilters.value.grade);
   }
   
   return filtered;

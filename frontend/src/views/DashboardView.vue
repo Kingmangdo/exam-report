@@ -176,33 +176,31 @@
 
       <!-- 이달의 단어왕 -->
       <div v-if="user?.role === 'admin' && wordKings">
-        <h3 class="text-sm font-bold text-gray-500 mb-3 mt-4">🏆 이달의 단어왕</h3>
+        <h3 class="text-sm font-bold text-gray-500 mb-1 mt-4">🏆 이달의 단어왕 TOP 3</h3>
+        <p class="text-xs text-gray-400 mb-3">{{ wordKings.monthLabel }} 누적 맞힌 단어 개수 순 · 첫 시험 점수만 반영 (재시험·결석 제외)</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-          <div class="bg-gradient-to-r from-yellow-50 to-yellow-100 rounded-xl shadow-sm border border-yellow-200 p-4 md:p-5 flex items-center justify-between">
-            <div>
-              <h4 class="text-xs font-bold text-yellow-800 mb-1">중등부 1위</h4>
-              <p class="text-xl md:text-2xl font-bold text-gray-900" v-if="wordKings.middleSchool">
-                {{ wordKings.middleSchool.name }} <span class="text-sm font-medium text-gray-600 ml-1">({{ wordKings.middleSchool.grade }})</span>
-              </p>
-              <p class="text-sm text-gray-500" v-else>이번 달 데이터 없음</p>
-            </div>
-            <div class="text-right" v-if="wordKings.middleSchool">
-              <p class="text-xs font-medium text-yellow-700 mb-1">평균 점수</p>
-              <p class="text-2xl font-black text-yellow-600">{{ wordKings.middleSchool.avgWordScore }}<span class="text-sm text-yellow-700 ml-0.5">점</span></p>
-            </div>
-          </div>
-          <div class="bg-gradient-to-r from-blue-50 to-blue-100 rounded-xl shadow-sm border border-blue-200 p-4 md:p-5 flex items-center justify-between">
-            <div>
-              <h4 class="text-xs font-bold text-blue-800 mb-1">고등부 1위</h4>
-              <p class="text-xl md:text-2xl font-bold text-gray-900" v-if="wordKings.highSchool">
-                {{ wordKings.highSchool.name }} <span class="text-sm font-medium text-gray-600 ml-1">({{ wordKings.highSchool.grade }})</span>
-              </p>
-              <p class="text-sm text-gray-500" v-else>이번 달 데이터 없음</p>
-            </div>
-            <div class="text-right" v-if="wordKings.highSchool">
-              <p class="text-xs font-medium text-blue-700 mb-1">평균 점수</p>
-              <p class="text-2xl font-black text-blue-600">{{ wordKings.highSchool.avgWordScore }}<span class="text-sm text-blue-700 ml-0.5">점</span></p>
-            </div>
+          <div
+            v-for="board in wordKingBoards"
+            :key="board.title"
+            class="rounded-xl shadow-sm border p-4 md:p-5"
+            :class="board.box"
+          >
+            <h4 class="text-xs font-bold mb-3" :class="board.titleColor">{{ board.title }}</h4>
+            <ol v-if="board.list.length" class="space-y-2">
+              <li v-for="item in board.list" :key="item.rank" class="flex items-center justify-between">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-lg">{{ ['🥇', '🥈', '🥉'][item.rank - 1] }}</span>
+                  <span class="font-bold text-gray-900 truncate">{{ item.name }}</span>
+                  <span class="text-xs text-gray-600">({{ item.grade }})</span>
+                </div>
+                <div class="text-right whitespace-nowrap">
+                  <span class="text-xl font-black" :class="board.scoreColor">{{ item.correct }}</span>
+                  <span class="text-xs text-gray-600 ml-0.5">개</span>
+                  <span class="text-[11px] text-gray-500 ml-2">{{ item.tests }}회</span>
+                </div>
+              </li>
+            </ol>
+            <p v-else class="text-sm text-gray-500">{{ wordKingEmptyText }}</p>
           </div>
         </div>
       </div>
@@ -431,6 +429,31 @@ const instructorWarnings = computed(() => {
 });
 
 const wordKings = ref<any>(null);
+
+// 순위가 없을 때 이유를 구분해서 보여 준다.
+const wordKingEmptyText = computed(() => {
+  const k = wordKings.value;
+  if (!k) return '';
+  if (!k.scoreCount) return `${k.monthLabel || '이번 달'} 입력된 성적이 없습니다`;
+  return `${k.monthLabel || '이번 달'} 성적 ${k.scoreCount}건 중 해당 구분 학생이 없습니다`;
+});
+
+const wordKingBoards = computed(() => [
+  {
+    title: '중등부',
+    list: wordKings.value?.middleSchool || [],
+    box: 'bg-gradient-to-r from-yellow-50 to-yellow-100 border-yellow-200',
+    titleColor: 'text-yellow-800',
+    scoreColor: 'text-yellow-600'
+  },
+  {
+    title: '고등부',
+    list: wordKings.value?.highSchool || [],
+    box: 'bg-gradient-to-r from-blue-50 to-blue-100 border-blue-200',
+    titleColor: 'text-blue-800',
+    scoreColor: 'text-blue-600'
+  }
+]);
 
 const loadWordKings = async () => {
   try {

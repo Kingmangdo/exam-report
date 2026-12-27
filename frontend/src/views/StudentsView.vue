@@ -98,7 +98,7 @@
         >
           <option value="">전체 학년</option>
           <option v-for="grade in allAvailableGrades" :key="grade" :value="grade">
-            {{ grade }}학년
+            {{ grade }}
           </option>
         </select>
         <button
@@ -262,7 +262,7 @@
               {{ student.school || '-' }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
-              {{ student.grade || '-' }}
+              {{ student.grade_label || student.grade || '-' }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
               <div v-if="student.classes && student.classes.length > 0" class="flex flex-wrap gap-1">
@@ -431,12 +431,13 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">학년</label>
               <select
-                v-model="form.grade"
+                v-model="form.grade_label"
                 class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="">학년 선택</option>
-                <option v-for="n in 6" :key="n" :value="n.toString()">{{ n }}학년</option>
+                <option v-for="g in gradeOptions" :key="g" :value="g">{{ g }}</option>
               </select>
+              <p class="text-xs text-gray-400 mt-1">매년 3월 1일에 학년이 자동으로 올라갑니다. (예비고1은 중3으로 선택)</p>
             </div>
 
             <div>
@@ -716,6 +717,7 @@ const totalStudentCount = ref(0);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const showModal = ref(false);
+const gradeOptions = ['초6', '중1', '중2', '중3', '고1', '고2', '고3'];
 const modalMode = ref<'create' | 'edit'>('create');
 const form = ref<Partial<Student & { classes: string[] }>>({ classes: [] });
 const filters = ref({
@@ -887,12 +889,17 @@ const initFilterOptions = async () => {
       const gradesSet = new Set<string>();
       
       allStudents.forEach((student: any) => {
-        if (student.grade) {
-          gradesSet.add(student.grade.toString());
-        }
+        const label = student.grade_label || student.grade;
+        if (label) gradesSet.add(label.toString());
       });
       
-      allAvailableGrades.value = Array.from(gradesSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      // 초6, 중1 ... 고3 순서로 정렬하고 나머지는 뒤에 둔다.
+      const order = gradeOptions;
+      allAvailableGrades.value = Array.from(gradesSet).sort((a, b) => {
+        const ia = order.indexOf(a) === -1 ? 99 : order.indexOf(a);
+        const ib = order.indexOf(b) === -1 ? 99 : order.indexOf(b);
+        return ia - ib || a.localeCompare(b, undefined, { numeric: true });
+      });
     }
   } catch (err) {
     console.error('필터 옵션 초기화 실패:', err);
@@ -1129,7 +1136,7 @@ const saveStudent = async () => {
     const studentData: any = {
       name: form.value.name,
       student_no: form.value.student_no,
-      grade: form.value.grade,
+      grade_label: form.value.grade_label || '',
       school: form.value.school,
       teacher_name: form.value.teacher_name,
       monthly_tuition: form.value.monthly_tuition || 0,
@@ -1237,7 +1244,7 @@ const downloadStudentList = () => {
         '등록일시': createdDate,
         '이름': student.name || '-',
         '학교': student.school || '-',
-        '학년': student.grade ? `${student.grade}학년` : '-',
+        '학년': student.grade_label || (student.grade ? `${student.grade}학년` : '-'),
         '반': classes,
         '담임': student.teacher_name || '-',
         '학생 연락처': studentPhone,

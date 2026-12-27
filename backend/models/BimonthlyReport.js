@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { supabase } from './supabase.js';
+import { withGrade } from '../utils/grade.js';
 import { BimonthlyScore } from './BimonthlyScore.js';
 
 export class BimonthlyReport {
@@ -100,7 +101,7 @@ export class BimonthlyReport {
       student: {
         id: student.id,
         name: student.name,
-        grade: student.grade,
+        grade: withGrade(student).grade,
         school: student.school,
         class_name: score.class_name || student.class_name  // 실제 성적이 입력된 반 이름 사용
       },

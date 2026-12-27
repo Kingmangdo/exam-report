@@ -3,6 +3,7 @@ export interface Student {
   id: number;
   name: string;
   grade?: string;
+  grade_label?: string;
   school?: string;
   teacher_name?: string;
   class_name?: string;

@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { withGrade } from '../utils/grade.js';
 
 export class Attendance {
   // 특정 반 + 날짜의 출결 조회
@@ -17,11 +18,11 @@ export class Attendance {
   static async getByDate(date) {
     const { data, error } = await supabase
       .from('attendance')
-      .select('*, students(name, parent_phone, phone, class_name, school, grade), classes(name)')
+      .select('*, students(name, parent_phone, phone, class_name, school, grade, grade_seq, grade_base_year), classes(name)')
       .eq('attendance_date', date);
 
     if (error) throw new Error(error.message);
-    return data || [];
+    return (data || []).map(row => (row.students ? { ...row, students: withGrade(row.students) } : row));
   }
 
   // 특정 학생의 월별 출결 조회 (출결 조회 탭용)

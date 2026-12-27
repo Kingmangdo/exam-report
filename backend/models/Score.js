@@ -1,12 +1,21 @@
 import { supabase } from './supabase.js';
 import { AcademicWarning } from './AcademicWarning.js';
+import { withGrade } from '../utils/grade.js';
+
+// 시험 당시(exam_date "YY-MM-DD") 기준 학년. 날짜를 해석할 수 없으면 현재 기준으로 계산한다.
+const gradeAt = (student, examDate) => {
+  if (!student) return undefined;
+  const m = String(examDate || '').match(/^(\d{2})-(\d{2})-(\d{2})$/);
+  const at = m ? new Date(Date.UTC(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : new Date();
+  return withGrade(student, at).grade;
+};
 
 export class Score {
   // 모든 성적 조회 (필터링 가능)
   static async getAll(filters = {}) {
     let query = supabase
       .from('scores')
-      .select('*, students!inner(name,class_name,grade), kakao_send_history(send_status)')
+      .select('*, students!inner(name,class_name,grade,grade_seq,grade_base_year), kakao_send_history(send_status)')
       .order('exam_date', { ascending: false })
       .order('name', { foreignTable: 'students', ascending: true });
 
@@ -46,7 +55,7 @@ export class Score {
         assignment_exempt: score.assignment_score === null,
         student_name: students?.name,
         student_class_name: students?.class_name,
-        grade: students?.grade,
+        grade: gradeAt(students, score.exam_date),
         kakao_status: kakaoStatus
       };
     });
@@ -56,7 +65,7 @@ export class Score {
   static async getById(id) {
     const { data, error } = await supabase
       .from('scores')
-      .select('*, students!inner(name,class_name,grade)')
+      .select('*, students!inner(name,class_name,grade,grade_seq,grade_base_year)')
       .eq('id', id)
       .single();
     if (error) {
@@ -70,7 +79,7 @@ export class Score {
       assignment_exempt: score.assignment_score === null,
       student_name: students?.name,
       student_class_name: students?.class_name,
-      grade: students?.grade
+      grade: gradeAt(students, score.exam_date)
     };
   }
 

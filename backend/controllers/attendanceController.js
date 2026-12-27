@@ -1,6 +1,7 @@
 import { Attendance } from '../models/Attendance.js';
 import { supabase } from '../models/supabase.js';
 import axios from 'axios';
+import { withGrade } from '../utils/grade.js';
 
 const getKstTimeStr = () => {
   const kstTime = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
@@ -122,10 +123,11 @@ export const getAttendanceByDateOptimized = async (req, res) => {
     // 2. 전체 활성 학생 데이터 가져오기 (메모리 매칭용)
     const { data: students, error: studentError } = await supabase
       .from('students')
-      .select('id, name, school, grade, class_name')
+      .select('id, name, school, grade, grade_seq, grade_base_year, class_name')
       .eq('status', 'active');
-      
+
     if (studentError) throw new Error(studentError.message);
+    const studentRows = (students || []).map(s => withGrade(s));
 
     // 3. 전체 반 정보 가져오기
     const { data: classes, error: classError } = await supabase
@@ -138,7 +140,7 @@ export const getAttendanceByDateOptimized = async (req, res) => {
       success: true, 
       data: {
         attendance: attendanceData,
-        students: students,
+        students: studentRows,
         classes: classes
       }
     });

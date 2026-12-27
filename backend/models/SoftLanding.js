@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { supabase } from './supabase.js';
+import { withGrade } from '../utils/grade.js';
 
 export class SoftLanding {
   static generateToken() {
@@ -245,7 +246,7 @@ export class SoftLanding {
   static async getReportPayload(studentId, phase) {
     const { data: student, error: studentError } = await supabase
       .from('students')
-      .select('id, name, grade, school')
+      .select('id, name, grade, grade_seq, grade_base_year, school')
       .eq('id', studentId)
       .single();
 
@@ -272,7 +273,7 @@ export class SoftLanding {
     return {
       student: {
         name: student.name,
-        grade: student.grade,
+        grade: withGrade(student).grade,
         school: student.school,
         initialLevel: settings?.initial_level || ''
       },

@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js';
+import { withGrade } from '../utils/grade.js';
 
 export class Statistics {
   // 학생별 통계
@@ -183,7 +184,9 @@ export class Statistics {
     };
   }
 
-  // 이달의 단어왕 통계 (중등 1등, 고등 1등)
+  // 이달의 단어왕: 중등 TOP 3, 고등 TOP 3 (이번 달 누적 맞힌 단어 개수 순)
+  // - 첫 시험 점수만 센다. 재시험 표시된 시험, 해당없음(면제) 시험, 결석은 제외한다.
+  // - 동점이면 시험 횟수가 적은 학생이 앞선다.
   static async getWordKings() {
     const kstTime = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
     const year = kstTime.getFullYear().toString().slice(2);
@@ -194,10 +197,11 @@ export class Statistics {
     const { data: scores, error } = await supabase
       .from('scores')
       .select(`
-        word_score,
+        word_correct,
+        word_details,
         average_score,
         students!inner(
-          id, name, grade
+          id, name, grade, grade_seq, grade_base_year, status
         )
       `)
       .like('exam_date', `${monthPrefix}%`)
@@ -205,44 +209,63 @@ export class Statistics {
 
     if (error) throw new Error(error.message);
 
-    // 학생별 평균 단어 점수 집계
-    const studentStats = {};
-    scores.forEach(s => {
-      const studentId = s.students.id;
-      if (!studentStats[studentId]) {
-        studentStats[studentId] = {
-          name: s.students.name,
-          grade: s.students.grade || '',
-          totalWordScore: 0,
-          count: 0
+    // 학교급: 자동 상승이 반영된 현재 학년으로 구분한다. (초등, 학년 미정 학생은 순위에서 제외)
+    const levelOf = (student) => {
+      const level = withGrade(student).school_level;
+      return level === '중등' || level === '고등' ? level : '';
+    };
+
+    // 한 성적 행에서 맞힌 개수: 재시험·해당없음 시험은 빼고 첫 점수만 더한다.
+    const countCorrect = (row) => {
+      const details = Array.isArray(row.word_details) ? row.word_details : [];
+      if (!details.length) return { correct: Number(row.word_correct) || 0, counted: Number(row.word_correct) > 0 ? 1 : 0 };
+      let correct = 0;
+      let counted = 0;
+      details.forEach(d => {
+        if (d.exempt || d.retest) return;
+        correct += Number(d.correct) || 0;
+        counted++;
+      });
+      return { correct, counted };
+    };
+
+    const stats = {};
+    scores.forEach(row => {
+      const student = row.students;
+      if (student.status === 'withdrawn') return; // 퇴원생 제외
+      const level = levelOf(student);
+      if (!level) return;
+
+      const { correct, counted } = countCorrect(row);
+      if (!counted) return; // 집계할 시험이 없는 행(전부 재시험·면제)
+
+      if (!stats[student.id]) {
+        stats[student.id] = {
+          name: student.name,
+          level,
+          grade: withGrade(student).grade_label,
+          correct: 0,
+          tests: 0
         };
       }
-      studentStats[studentId].totalWordScore += (s.word_score || 0);
-      studentStats[studentId].count++;
+      stats[student.id].correct += correct;
+      stats[student.id].tests += 1;
     });
 
-    const middleSchoolStudents = [];
-    const highSchoolStudents = [];
-
-    for (const key in studentStats) {
-      const stat = studentStats[key];
-      const avg = stat.totalWordScore / stat.count;
-      stat.avgWordScore = Math.round(avg * 100) / 100;
-
-      if (stat.grade.includes('중')) {
-        middleSchoolStudents.push(stat);
-      } else if (stat.grade.includes('고')) {
-        highSchoolStudents.push(stat);
-      }
-    }
-
-    // 내림차순 정렬
-    middleSchoolStudents.sort((a, b) => b.avgWordScore - a.avgWordScore);
-    highSchoolStudents.sort((a, b) => b.avgWordScore - a.avgWordScore);
+    const rank = (level) =>
+      Object.values(stats)
+        .filter(s => s.level === level)
+        .sort((a, b) => b.correct - a.correct || a.tests - b.tests || a.name.localeCompare(b.name, 'ko'))
+        .slice(0, 3)
+        .map((s, i) => ({ rank: i + 1, name: s.name, grade: s.grade, correct: s.correct, tests: s.tests }));
 
     return {
-      middleSchool: middleSchoolStudents.length > 0 ? middleSchoolStudents[0] : null,
-      highSchool: highSchoolStudents.length > 0 ? highSchoolStudents[0] : null
+      middleSchool: rank('중등'),
+      highSchool: rank('고등'),
+      // 화면에서 "데이터 없음"의 이유를 보여 주기 위한 정보
+      scoreCount: scores.length,
+      studentCount: Object.keys(stats).length,
+      monthLabel: `${year}년 ${month}월`
     };
   }
 }

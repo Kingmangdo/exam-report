@@ -135,7 +135,7 @@ export const getStudentById = async (req, res) => {
 // 학생 등록
 export const createStudent = async (req, res) => {
   try {
-    const { name, student_no, grade, school, teacher_name, class_name, phone, parent_name, parent_phone } = req.body;
+    const { name, student_no, grade, grade_label, school, teacher_name, class_name, phone, parent_name, parent_phone } = req.body;
 
     console.log('학생 등록 요청 데이터:', req.body);
 
@@ -159,6 +159,7 @@ export const createStudent = async (req, res) => {
       name,
       student_no: student_no || null,
       grade: grade || null,
+      grade_label: grade_label || null,
       school: school || null,
       teacher_name: teacher_name || null,
       class_name: Array.isArray(class_name) ? class_name : (class_name ? [class_name] : []),
