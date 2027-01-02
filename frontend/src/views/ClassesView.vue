@@ -139,7 +139,10 @@
       <!-- 왼쪽: 접을 수 있는 학생 목록 -->
       <div class="bg-white rounded-lg shadow-lg overflow-hidden border flex flex-col min-w-0">
         <div class="p-3 bg-gray-50 border-b flex justify-between items-center">
-          <h3 class="text-base font-bold text-gray-800">{{ isStudentListCollapsed ? '학생' : '학생 목록' }}</h3>
+          <div>
+            <h3 class="text-base font-bold text-gray-800">{{ isStudentListCollapsed ? '학생' : '학생 목록' }}</h3>
+            <p v-if="!isStudentListCollapsed" class="text-[11px] text-gray-500">이름을 누르면 성적표 · 상담일지</p>
+          </div>
           <div class="flex items-center gap-1">
             <button
               type="button"
@@ -194,11 +197,16 @@
                   </div>
                 </td>
                 <td class="px-2 py-2.5 text-sm text-gray-600 font-bold cursor-pointer hover:bg-blue-50 transition-colors" @click.stop="openCounselingModal(student)">
-                  <div v-if="student.last_counseling_date" class="text-primary flex items-center justify-between">
+                  <div
+                    v-if="student.last_counseling_date"
+                    class="flex flex-col"
+                    :class="daysSince(student.last_counseling_date) > 30 ? 'text-red-600' : 'text-primary'"
+                  >
                     <span>{{ student.last_counseling_date }}</span>
+                    <span v-if="daysSince(student.last_counseling_date) > 30" class="text-[11px] font-bold">{{ daysSince(student.last_counseling_date) }}일 경과</span>
                   </div>
-                  <div v-else class="text-gray-400 text-xs flex items-center justify-center h-full min-h-[2rem] border border-dashed border-gray-300 rounded hover:border-blue-400 hover:text-blue-500">
-                    + 입력
+                  <div v-else class="text-red-500 text-xs flex items-center justify-center h-full min-h-[2rem] border border-dashed border-red-300 rounded hover:border-blue-400 hover:text-blue-500">
+                    상담 없음 · 입력
                   </div>
                 </td>
               </tr>
@@ -418,11 +426,26 @@
     >
       <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col">
         <div class="p-4 border-b bg-green-600 text-white flex justify-between items-center rounded-t-lg">
-          <h3 class="text-xl font-bold">{{ selectedStudentForCounseling?.name }} 학생 상담일지</h3>
+          <h3 class="text-xl font-bold">{{ selectedStudentForCounseling?.name }} 학생 성적표 · 상담일지</h3>
           <button @click="closeCounselingModal" class="text-2xl font-bold">&times;</button>
         </div>
 
         <div class="flex-1 overflow-y-auto p-6">
+          <!-- 성적표 보기 (성적을 확인한 뒤 바로 상담 기록을 남긴다) -->
+          <div class="mb-6 border border-blue-200 rounded-lg overflow-hidden">
+            <button
+              type="button"
+              @click="showCounselingReports = !showCounselingReports"
+              class="w-full px-4 py-3 bg-blue-50 text-blue-800 font-bold text-sm flex justify-between items-center hover:bg-blue-100 transition"
+            >
+              <span>📄 성적표 보기 (데일리 · 바이먼슬리 · 레벨테스트)</span>
+              <span>{{ showCounselingReports ? '접기 ▲' : '펼치기 ▼' }}</span>
+            </button>
+            <div v-if="showCounselingReports && selectedStudentForCounseling" class="p-4 bg-white">
+              <StudentReportHistory :student-id="selectedStudentForCounseling.id" />
+            </div>
+          </div>
+
           <!-- 상담 입력 폼 -->
           <div class="mb-8 bg-gray-50 p-4 rounded-lg border border-gray-200">
             <h4 class="font-bold text-gray-700 mb-3">새 상담 기록</h4>
@@ -433,7 +456,10 @@
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">상담자</label>
-                <input v-model="counselingForm.counselor_name" type="text" class="w-full px-3 py-2 text-sm border rounded" placeholder="선생님 성함" />
+                <input v-model="counselingForm.counselor_name" type="text" list="counselor-names" class="w-full px-3 py-2 text-sm border rounded" placeholder="선택 또는 직접 입력" />
+                <datalist id="counselor-names">
+                  <option v-for="name in TEACHER_NAMES" :key="name" :value="name" />
+                </datalist>
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">상담 유형</label>
@@ -614,6 +640,8 @@ import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { classApi, studentApi, counselingApi, supplementaryApi } from '../services/api';
 import { normalizeClassName } from '../utils/string';
+import { TEACHER_NAMES, getLastCounselor, setLastCounselor } from '../utils/teachers';
+import StudentReportHistory from '../components/StudentReportHistory.vue';
 import type { Student } from '../types';
 
 const userJson = localStorage.getItem('user');
@@ -842,6 +870,13 @@ const serializeHomeworks = (homeworks: any[]) => {
   };
 };
 
+// 마지막 상담일(YYYY-MM-DD)로부터 경과 일수
+const daysSince = (dateStr: string) => {
+  const d = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return 0;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+};
+
 // 학생 정렬: 최근 상담일자 순 (상담일자가 없는 학생은 뒤로)
 const sortedClassStudents = computed(() => {
   return [...classStudents.value].sort((a, b) => {
@@ -877,8 +912,12 @@ const formatPhone = (phone: string) => {
   return phone;
 };
 
+const showCounselingReports = ref(false);
+
 const openCounselingModal = async (student: Student) => {
   selectedStudentForCounseling.value = student;
+  counselingForm.value.counselor_name = getLastCounselor();
+  showCounselingReports.value = false;
   showCounselingModal.value = true;
   fetchCounselingLogs(student.id);
 };
@@ -919,6 +958,7 @@ const saveCounselingLog = async () => {
     });
     
     if (response.data.success) {
+      setLastCounselor(counselingForm.value.counselor_name);
       counselingForm.value.content = '';
       fetchCounselingLogs(selectedStudentForCounseling.value.id);
       

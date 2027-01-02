@@ -3,10 +3,14 @@ import {
   getStudentStatistics,
   getClassStatistics,
   getOverallStatistics,
-  getWordKings
+  getWordKings,
+  getCounselingStatus
 } from '../controllers/statisticsController.js';
 
 const router = express.Router();
+
+// GET /api/statistics/counseling-status - 반별 상담 현황
+router.get('/counseling-status', getCounselingStatus);
 
 // GET /api/statistics/word-kings - 이달의 단어왕
 router.get('/word-kings', getWordKings);

@@ -303,6 +303,9 @@ export const statisticsApi = {
   getOverall: () => {
     return api.get<ApiResponse<Statistics>>('/statistics/overall');
   },
+  getCounselingStatus: () => {
+    return api.get<ApiResponse<any>>('/statistics/counseling-status');
+  },
   getWordKings: () => {
     return api.get<ApiResponse<any>>('/statistics/word-kings');
   },

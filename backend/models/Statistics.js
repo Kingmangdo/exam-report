@@ -268,4 +268,57 @@ export class Statistics {
       monthLabel: `${year}년 ${month}월`
     };
   }
+
+  // 반별 상담 현황: 재원생 중 마지막 상담이 30일 넘은 학생, 상담 기록이 없는 학생 수
+  static async getCounselingStatus(staleDays = 30) {
+    const [studentsRes, classesRes, logsRes] = await Promise.all([
+      supabase.from('students').select('id, class_name').eq('status', 'active').not('class_name', 'is', null),
+      supabase.from('classes').select('name, teacher_name'),
+      supabase.from('counseling_logs').select('student_id, consultation_date')
+    ]);
+    if (studentsRes.error) throw new Error(studentsRes.error.message);
+    if (classesRes.error) throw new Error(classesRes.error.message);
+    if (logsRes.error) throw new Error(logsRes.error.message);
+
+    const lastByStudent = new Map();
+    (logsRes.data || []).forEach(l => {
+      const cur = lastByStudent.get(l.student_id);
+      if (!cur || l.consultation_date > cur) lastByStudent.set(l.student_id, l.consultation_date);
+    });
+
+    const teacherByClass = new Map((classesRes.data || []).map(c => [c.name, c.teacher_name]));
+    const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    const limit = new Date(kst.getTime() - staleDays * 86400000).toISOString().slice(0, 10);
+
+    const byClass = new Map();
+    // 여러 반에 다니는 학생도 한 번만 세기 위한 전체 합계
+    const allStudentIds = new Set();
+    const needStudentIds = new Set();
+    (studentsRes.data || []).forEach(s => {
+      allStudentIds.add(s.id);
+      const lastDate = lastByStudent.get(s.id);
+      if (!lastDate || lastDate < limit) needStudentIds.add(s.id);
+      String(s.class_name).split(',').map(c => c.trim()).filter(Boolean).forEach(name => {
+        if (!byClass.has(name)) {
+          byClass.set(name, { class_name: name, teacher_name: teacherByClass.get(name) || '', total: 0, never: 0, stale: 0 });
+        }
+        const row = byClass.get(name);
+        row.total += 1;
+        const last = lastByStudent.get(s.id);
+        if (!last) row.never += 1;
+        else if (last < limit) row.stale += 1;
+      });
+    });
+
+    const classes = [...byClass.values()]
+      .map(r => ({ ...r, needs: r.never + r.stale }))
+      .sort((a, b) => b.needs - a.needs || a.class_name.localeCompare(b.class_name, 'ko'));
+
+    return {
+      staleDays,
+      totalStudents: allStudentIds.size,
+      totalNeeds: needStudentIds.size,
+      classes
+    };
+  }
 }

@@ -205,6 +205,39 @@
         </div>
       </div>
 
+      <!-- 반별 상담 현황 -->
+      <div v-if="user?.role === 'admin' && counselingStatus" class="bg-white rounded-xl shadow-sm border overflow-hidden">
+        <div class="px-4 py-3 border-b bg-green-50 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-green-900">💬 반별 상담 현황</h3>
+          <span class="text-xs text-green-700">
+            재원생 {{ counselingStatus.totalStudents }}명 중 <b>{{ counselingStatus.totalNeeds }}명</b>이 상담 필요
+            (마지막 상담 {{ counselingStatus.staleDays }}일 초과 또는 기록 없음)
+          </span>
+        </div>
+        <div class="max-h-72 overflow-y-auto">
+          <table class="min-w-full text-sm">
+            <thead class="bg-gray-50 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 text-left font-bold text-gray-600">반</th>
+                <th class="px-3 py-2 text-left font-bold text-gray-600">담임</th>
+                <th class="px-3 py-2 text-right font-bold text-gray-600">인원</th>
+                <th class="px-3 py-2 text-right font-bold text-gray-600">{{ counselingStatus.staleDays }}일 초과</th>
+                <th class="px-3 py-2 text-right font-bold text-gray-600">기록 없음</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <tr v-for="row in counselingStatus.classes" :key="row.class_name">
+                <td class="px-3 py-2 font-medium text-gray-900">{{ row.class_name }}</td>
+                <td class="px-3 py-2 text-gray-600">{{ row.teacher_name || '-' }}</td>
+                <td class="px-3 py-2 text-right text-gray-600">{{ row.total }}</td>
+                <td class="px-3 py-2 text-right" :class="row.stale ? 'text-red-600 font-bold' : 'text-gray-400'">{{ row.stale }}</td>
+                <td class="px-3 py-2 text-right" :class="row.never ? 'text-red-600 font-bold' : 'text-gray-400'">{{ row.never }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- 반별 출결 + 오늘 할일 요약 -->
       <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
         <div class="bg-gray-50 px-5 py-3 border-b">
@@ -455,6 +488,17 @@ const wordKingBoards = computed(() => [
   }
 ]);
 
+const counselingStatus = ref<any>(null);
+
+const loadCounselingStatus = async () => {
+  try {
+    const res = await statisticsApi.getCounselingStatus();
+    if (res.data.success) counselingStatus.value = res.data.data;
+  } catch (err) {
+    console.error('상담 현황 로드 실패:', err);
+  }
+};
+
 const loadWordKings = async () => {
   try {
     const res = await statisticsApi.getWordKings();
@@ -593,6 +637,9 @@ onMounted(async () => {
     
     // 단어왕 로드
     await loadWordKings();
+
+    // 상담 현황 로드 (원장 대시보드 전용)
+    if (user?.role === 'admin') await loadCounselingStatus();
 
   } catch (err: any) {
     error.value = err.response?.data?.message || '데이터를 불러오는 중 오류가 발생했습니다.';

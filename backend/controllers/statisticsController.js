@@ -1,6 +1,15 @@
 import { Statistics } from '../models/Statistics.js';
 
 // 이달의 단어왕 조회
+export const getCounselingStatus = async (req, res) => {
+  try {
+    const data = await Statistics.getCounselingStatus();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, message: '상담 현황 조회 중 오류가 발생했습니다.', error: error.message });
+  }
+};
+
 export const getWordKings = async (req, res) => {
   try {
     const data = await Statistics.getWordKings();
