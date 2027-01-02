@@ -671,10 +671,7 @@
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">상담자</label>
-                <input v-model="counselingForm.counselor_name" type="text" list="counselor-names" class="w-full px-3 py-2 text-sm border rounded" placeholder="선택 또는 직접 입력" />
-                <datalist id="counselor-names">
-                  <option v-for="name in TEACHER_NAMES" :key="name" :value="name" />
-                </datalist>
+                <input v-model="counselingForm.counselor_name" type="text" readonly class="w-full px-3 py-2 text-sm border rounded bg-gray-100 text-gray-700 cursor-not-allowed" title="로그인한 계정의 선생님으로 자동 기록됩니다." />
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">상담 유형</label>
@@ -733,7 +730,6 @@
 import { ref, onMounted, computed } from 'vue';
 import { studentApi, excelApi, counselingApi, classApi } from '../services/api';
 import StudentReportHistory from '../components/StudentReportHistory.vue';
-import { TEACHER_NAMES, getLastCounselor, setLastCounselor } from '../utils/teachers';
 import type { Student } from '../types';
 import { normalizeClassName } from '../utils/string';
 import * as XLSX from 'xlsx';
@@ -857,7 +853,7 @@ const closeReportHistoryModal = () => {
 
 const openCounselingModal = async (student: Student) => {
   selectedStudentForCounseling.value = student;
-  counselingForm.value.counselor_name = getLastCounselor();
+  counselingForm.value.counselor_name = user?.name || '';
   showCounselingModal.value = true;
   await fetchCounselingLogs(student.id);
 };
@@ -899,7 +895,6 @@ const saveCounselingLog = async () => {
     });
     if (response.data.success) {
       alert('상담 기록이 저장되었습니다.');
-      setLastCounselor(counselingForm.value.counselor_name);
       counselingForm.value.content = '';
       await fetchCounselingLogs(selectedStudentForCounseling.value.id);
     }

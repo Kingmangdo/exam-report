@@ -456,10 +456,7 @@
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">상담자</label>
-                <input v-model="counselingForm.counselor_name" type="text" list="counselor-names" class="w-full px-3 py-2 text-sm border rounded" placeholder="선택 또는 직접 입력" />
-                <datalist id="counselor-names">
-                  <option v-for="name in TEACHER_NAMES" :key="name" :value="name" />
-                </datalist>
+                <input v-model="counselingForm.counselor_name" type="text" readonly class="w-full px-3 py-2 text-sm border rounded bg-gray-100 text-gray-700 cursor-not-allowed" title="로그인한 계정의 선생님으로 자동 기록됩니다." />
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">상담 유형</label>
@@ -640,7 +637,6 @@ import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { classApi, studentApi, counselingApi, supplementaryApi } from '../services/api';
 import { normalizeClassName } from '../utils/string';
-import { TEACHER_NAMES, getLastCounselor, setLastCounselor } from '../utils/teachers';
 import StudentReportHistory from '../components/StudentReportHistory.vue';
 import type { Student } from '../types';
 
@@ -912,12 +908,13 @@ const formatPhone = (phone: string) => {
   return phone;
 };
 
-const showCounselingReports = ref(false);
+const showCounselingReports = ref(true);
 
 const openCounselingModal = async (student: Student) => {
   selectedStudentForCounseling.value = student;
-  counselingForm.value.counselor_name = getLastCounselor();
-  showCounselingReports.value = false;
+  // 상담자는 로그인한 계정의 선생님으로 고정한다.
+  counselingForm.value.counselor_name = user?.name || '';
+  showCounselingReports.value = true;
   showCounselingModal.value = true;
   fetchCounselingLogs(student.id);
 };
@@ -958,7 +955,6 @@ const saveCounselingLog = async () => {
     });
     
     if (response.data.success) {
-      setLastCounselor(counselingForm.value.counselor_name);
       counselingForm.value.content = '';
       fetchCounselingLogs(selectedStudentForCounseling.value.id);
       
