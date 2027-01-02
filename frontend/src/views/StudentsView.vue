@@ -203,7 +203,7 @@
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50 sticky top-0 z-10 shadow-sm">
           <tr>
-            <th class="px-6 py-3 text-left">
+            <th class="px-3 py-3 text-left">
               <input
                 type="checkbox"
                 @change="toggleSelectAll"
@@ -211,8 +211,9 @@
                 class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
               />
             </th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">
               <button
+                v-if="currentStatus === 'active'"
                 type="button"
                 @click="toggleDateSort"
                 class="flex items-center gap-1 text-gray-700 hover:text-primary"
@@ -221,30 +222,39 @@
                 <span v-if="dateSortOrder === 'asc'">▲</span>
                 <span v-else>▼</span>
               </button>
+              <span v-else>등록일시</span>
             </th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">이름</th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">학교</th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">학년</th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">반</th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">담임</th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">학생 연락처</th>
-            <th class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">학부모 연락처</th>
-            <th v-if="currentStatus === 'withdrawn'" class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">
-              퇴원일
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">이름</th>
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">학교</th>
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">학년</th>
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">반</th>
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">담임</th>
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">학생 연락처</th>
+            <th class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">학부모 연락처</th>
+            <th v-if="currentStatus === 'withdrawn'" class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">
+              <button
+                type="button"
+                @click="toggleWithdrawSort"
+                class="flex items-center gap-1 text-gray-700 hover:text-primary"
+              >
+                <span>퇴원일</span>
+                <span v-if="withdrawSortOrder === 'asc'">▲</span>
+                <span v-else>▼</span>
+              </button>
             </th>
-            <th v-if="currentStatus === 'withdrawn'" class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">
+            <th v-if="currentStatus === 'withdrawn'" class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">
               퇴원 사유
             </th>
-            <th v-if="currentStatus === 'withdrawn'" class="px-6 py-3 text-left text-base font-bold text-gray-700 uppercase">
+            <th v-if="currentStatus === 'withdrawn'" class="px-3 py-3 text-left text-base font-bold text-gray-700 uppercase">
               퇴원 담당
             </th>
-            <th class="px-6 py-3 text-center text-base font-bold text-gray-700 uppercase">상담내용</th>
-            <th v-if="isAdmin" class="px-6 py-3 text-center text-base font-bold text-gray-700 uppercase">관리</th>
+            <th class="px-3 py-3 text-center text-base font-bold text-gray-700 uppercase">성적표 · 상담</th>
+            <th v-if="isAdmin" class="px-3 py-3 text-center text-base font-bold text-gray-700 uppercase">관리</th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y divide-gray-200">
           <tr v-for="student in sortedStudents" :key="student.id" class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap">
+            <td class="px-3 py-4 whitespace-nowrap">
               <input
                 type="checkbox"
                 :value="student.id"
@@ -252,19 +262,19 @@
                 class="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
               />
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               {{ formatDate(student.created_at) }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900">
+            <td class="px-3 py-4 whitespace-nowrap text-base font-medium text-gray-900">
               {{ student.name }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               {{ student.school || '-' }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               {{ student.grade_label || student.grade || '-' }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               <div v-if="student.classes && student.classes.length > 0" class="flex flex-wrap gap-1">
                 <span
                   v-for="(className, idx) in student.classes"
@@ -276,13 +286,13 @@
               </div>
               <span v-else>-</span>
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               {{ student.teacher_name || '-' }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               {{ formatPhone(student.student_no) || '-' }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-gray-600">
+            <td class="px-3 py-4 whitespace-nowrap text-base text-gray-600">
               <div class="flex flex-col">
                 <span :class="student.phone ? 'text-blue-600 font-medium' : 'text-gray-600'">
                   {{ formatPhone(student.parent_phone) }}
@@ -294,13 +304,13 @@
             </td>
             <td
               v-if="currentStatus === 'withdrawn'"
-              class="px-6 py-4 whitespace-nowrap text-base text-gray-600"
+              class="px-3 py-4 whitespace-nowrap text-base text-gray-600"
             >
               {{ formatDate(student.withdraw_date || '') }}
             </td>
             <td
               v-if="currentStatus === 'withdrawn'"
-              class="px-6 py-4 whitespace-nowrap text-base text-gray-600"
+              class="px-3 py-4 whitespace-nowrap text-base text-gray-600"
             >
               <span class="line-clamp-2" :title="student.withdraw_reason || '-'">
                 {{ student.withdraw_reason || '-' }}
@@ -308,19 +318,27 @@
             </td>
             <td
               v-if="currentStatus === 'withdrawn'"
-              class="px-6 py-4 whitespace-nowrap text-base text-gray-600"
+              class="px-3 py-4 whitespace-nowrap text-base text-gray-600"
             >
               {{ student.withdraw_teacher || '-' }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-base text-center">
-              <button
-                @click="openCounselingModal(student)"
-                class="text-green-600 hover:text-green-800 font-bold"
-              >
-                상담
-              </button>
+            <td class="px-3 py-4 whitespace-nowrap text-base text-center">
+              <div class="flex items-center justify-center gap-2">
+                <button
+                  @click="openReportHistoryModal(student)"
+                  class="px-2.5 py-1 text-sm rounded border border-blue-300 text-blue-700 font-bold hover:bg-blue-50"
+                >
+                  성적표
+                </button>
+                <button
+                  @click="openCounselingModal(student)"
+                  class="px-2.5 py-1 text-sm rounded border border-green-300 text-green-700 font-bold hover:bg-green-50"
+                >
+                  상담
+                </button>
+              </div>
             </td>
-            <td v-if="isAdmin" class="px-6 py-4 whitespace-nowrap text-base text-center font-medium space-x-3">
+            <td v-if="isAdmin" class="px-3 py-4 whitespace-nowrap text-base text-center font-medium space-x-3">
               <button
                 @click="openModal('edit', student)"
                 class="text-primary hover:text-primary-dark"
@@ -611,6 +629,122 @@
       </div>
     </div>
 
+    <!-- 발송된 성적표 조회 모달 -->
+    <div
+      v-if="showReportModal"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      @click.self="closeReportHistoryModal"
+    >
+      <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col">
+        <div class="p-4 border-b bg-blue-600 text-white flex justify-between items-center rounded-t-lg">
+          <h3 class="text-xl font-bold">
+            {{ reportTarget?.name }} 학생 성적표
+            <span v-if="reportType" class="text-base font-medium ml-2">· {{ reportTypeLabels[reportType] }}</span>
+          </h3>
+          <button @click="closeReportHistoryModal" class="text-2xl font-bold">&times;</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6">
+          <!-- 1단계: 성적표 종류 선택 -->
+          <div v-if="!reportType">
+            <p class="text-sm text-gray-600 mb-4">조회할 성적표 종류를 선택해주세요.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <button
+                v-for="(label, key) in reportTypeLabels"
+                :key="key"
+                @click="selectReportType(key as ReportType)"
+                class="p-6 border-2 rounded-xl text-center hover:border-blue-500 hover:bg-blue-50 transition"
+              >
+                <div class="text-lg font-bold text-gray-900">{{ label }}</div>
+                <div class="text-xs text-gray-500 mt-2">{{ reportTypeHints[key as ReportType] }}</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2단계: 기간 설정 + 목록 -->
+          <div v-else>
+            <div class="flex flex-wrap items-end gap-3 mb-4">
+              <button @click="backToReportTypeSelect" class="px-3 py-2 text-sm border rounded-lg text-gray-700 hover:bg-gray-50">
+                ← 종류 다시 선택
+              </button>
+              <template v-if="reportType !== 'leveltest'">
+                <div>
+                  <label class="block text-xs text-gray-500 mb-1">발송일 (시작)</label>
+                  <input v-model="reportFrom" type="date" class="px-3 py-2 text-sm border rounded-lg" />
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-500 mb-1">발송일 (종료)</label>
+                  <input v-model="reportTo" type="date" class="px-3 py-2 text-sm border rounded-lg" />
+                </div>
+                <button
+                  @click="fetchReportHistory"
+                  :disabled="reportLoading"
+                  class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50"
+                >
+                  조회
+                </button>
+                <span class="text-xs text-gray-400">기본값은 최근 1개월, 발송 성공한 성적표만 표시됩니다.</span>
+              </template>
+              <span v-else class="text-xs text-gray-400">레벨테스트는 발송 여부와 기간에 관계없이 모두 표시됩니다.</span>
+            </div>
+
+            <div v-if="reportLoading" class="text-center py-10 text-gray-400 text-sm">불러오는 중...</div>
+            <div v-else-if="reportError" class="text-center py-10 text-red-500 text-sm">{{ reportError }}</div>
+            <div v-else-if="reportRows.length === 0" class="text-center py-10 text-gray-400 text-sm">
+              조회된 성적표가 없습니다.
+            </div>
+            <div v-else class="overflow-x-auto border rounded-lg">
+              <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th v-if="reportType !== 'leveltest'" class="px-3 py-2 text-left font-bold text-gray-700">발송일시</th>
+                    <th class="px-3 py-2 text-left font-bold text-gray-700">{{ reportType === 'leveltest' ? '테스트일' : '시험일' }}</th>
+                    <th v-if="reportType !== 'leveltest'" class="px-3 py-2 text-left font-bold text-gray-700">반</th>
+                    <template v-if="reportType === 'daily'">
+                      <th class="px-3 py-2 text-right font-bold text-gray-700">RT</th>
+                      <th class="px-3 py-2 text-right font-bold text-gray-700">단어</th>
+                      <th class="px-3 py-2 text-right font-bold text-gray-700">과제</th>
+                    </template>
+                    <th v-else class="px-3 py-2 text-right font-bold text-gray-700">총점</th>
+                    <th class="px-3 py-2 text-right font-bold text-gray-700">평균</th>
+                    <th class="px-3 py-2 text-center font-bold text-gray-700">성적표</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  <tr v-for="row in reportRows" :key="row.key" class="hover:bg-gray-50">
+                    <td v-if="reportType !== 'leveltest'" class="px-3 py-2 whitespace-nowrap text-gray-600">{{ formatSentAt(row.sent_at) }}</td>
+                    <td class="px-3 py-2 whitespace-nowrap text-gray-900 font-medium">{{ row.exam_date }}</td>
+                    <td v-if="reportType !== 'leveltest'" class="px-3 py-2 whitespace-nowrap text-gray-600">{{ row.class_name || '-' }}</td>
+                    <template v-if="reportType === 'daily'">
+                      <td class="px-3 py-2 text-right">{{ formatReportScore(row.rt_score) }}</td>
+                      <td class="px-3 py-2 text-right">{{ formatReportScore(row.word_score) }}</td>
+                      <td class="px-3 py-2 text-right">{{ formatReportScore(row.assignment_score) }}</td>
+                    </template>
+                    <td v-else class="px-3 py-2 text-right">{{ formatReportScore(row.total_score) }}</td>
+                    <td class="px-3 py-2 text-right font-bold">{{ formatReportScore(row.average_score) }}</td>
+                    <td class="px-3 py-2 text-center">
+                      <button
+                        @click="openReport(row)"
+                        :disabled="openingReportKey === row.key"
+                        class="px-3 py-1 text-xs bg-blue-600 text-white rounded font-bold hover:bg-blue-700 disabled:opacity-50"
+                      >
+                        {{ openingReportKey === row.key ? '여는 중...' : '보기' }}
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-if="!reportLoading && reportRows.length" class="text-xs text-gray-400 mt-2">총 {{ reportRows.length }}건</p>
+          </div>
+        </div>
+
+        <div class="p-4 border-t bg-gray-50 text-right rounded-b-lg">
+          <button @click="closeReportHistoryModal" class="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition">닫기</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 상담일지 모달 -->
     <div
       v-if="showCounselingModal"
@@ -690,7 +824,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { studentApi, excelApi, counselingApi, classApi } from '../services/api';
+import { studentApi, excelApi, counselingApi, classApi, reportApi, kakaoApi, reservationApi } from '../services/api';
 import type { Student } from '../types';
 import { normalizeClassName } from '../utils/string';
 import * as XLSX from 'xlsx';
@@ -704,8 +838,20 @@ const dateSortOrder = ref<'asc' | 'desc'>('desc');
 // 재원/퇴원 상태 필터
 const currentStatus = ref<'active' | 'withdrawn'>('active');
 
+const withdrawSortOrder = ref<'asc' | 'desc'>('desc');
 const sortedStudents = computed(() => {
   const list = [...students.value];
+  // 퇴원생: 퇴원일 최신순 (같은 날이면 처리 시각이 늦은 순)
+  if (currentStatus.value === 'withdrawn') {
+    const dir = withdrawSortOrder.value === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const byDate = String(a.withdraw_date || '').localeCompare(String(b.withdraw_date || ''));
+      if (byDate !== 0) return byDate * dir;
+      const aTime = (a as any).updated_at ? new Date((a as any).updated_at).getTime() : 0;
+      const bTime = (b as any).updated_at ? new Date((b as any).updated_at).getTime() : 0;
+      return (aTime - bTime) * dir;
+    });
+  }
   // created_at 기준 정렬 (기본: 최신순)
   return list.sort((a, b) => {
     const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
@@ -785,6 +931,150 @@ const counselingForm = ref({
   content: '',
   consultation_date: new Date().toISOString().split('T')[0]
 });
+
+// ========== 발송된 성적표 조회 ==========
+type ReportType = 'daily' | 'bimonthly' | 'leveltest';
+const reportTypeLabels: Record<ReportType, string> = {
+  daily: '데일리',
+  bimonthly: '바이먼슬리',
+  leveltest: '레벨테스트'
+};
+const reportTypeHints: Record<ReportType, string> = {
+  daily: '발송 성공한 성적표 (기간 조회)',
+  bimonthly: '발송 성공한 성적표 (기간 조회)',
+  leveltest: '발송과 관계없이 전체'
+};
+const showReportModal = ref(false);
+const reportTarget = ref<Student | null>(null);
+const reportType = ref<ReportType | null>(null);
+const reportFrom = ref('');
+const reportTo = ref('');
+const reportRows = ref<any[]>([]);
+const reportAccess = ref<{ name: string; last4: string } | null>(null);
+const reportLoading = ref(false);
+const reportError = ref('');
+const openingReportKey = ref('');
+
+const toYmd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const openReportHistoryModal = (student: Student) => {
+  reportTarget.value = student;
+  reportType.value = null;
+  reportRows.value = [];
+  reportError.value = '';
+  // 기본 조회 기간: 최근 1개월
+  const today = new Date();
+  const monthAgo = new Date(today);
+  monthAgo.setMonth(monthAgo.getMonth() - 1);
+  reportFrom.value = toYmd(monthAgo);
+  reportTo.value = toYmd(today);
+  showReportModal.value = true;
+};
+
+const closeReportHistoryModal = () => {
+  showReportModal.value = false;
+  reportTarget.value = null;
+  reportType.value = null;
+  reportRows.value = [];
+};
+
+const backToReportTypeSelect = () => {
+  reportType.value = null;
+  reportRows.value = [];
+  reportError.value = '';
+};
+
+const selectReportType = async (type: ReportType) => {
+  reportType.value = type;
+  await fetchReportHistory();
+};
+
+const fetchReportHistory = async () => {
+  if (!reportTarget.value || !reportType.value) return;
+  reportError.value = '';
+  reportRows.value = [];
+  if (reportType.value !== 'leveltest') {
+    if (!reportFrom.value || !reportTo.value) {
+      reportError.value = '조회 기간을 입력해주세요.';
+      return;
+    }
+    if (reportFrom.value > reportTo.value) {
+      reportError.value = '시작일이 종료일보다 늦을 수 없습니다.';
+      return;
+    }
+  }
+  reportLoading.value = true;
+  try {
+    const res = await studentApi.getReportHistory(reportTarget.value.id, {
+      type: reportType.value,
+      from: reportFrom.value,
+      to: reportTo.value
+    });
+    reportRows.value = res.data.data || [];
+    reportAccess.value = (res.data as any).access || null;
+  } catch (err: any) {
+    reportError.value = err.response?.data?.message || '성적표 이력을 불러오지 못했습니다.';
+  } finally {
+    reportLoading.value = false;
+  }
+};
+
+const formatSentAt = (iso?: string | null) => {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const yy = String(d.getFullYear()).slice(2);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${yy}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const formatReportScore = (value: any) => {
+  if (value === null || value === undefined || value === '') return '-';
+  const n = Number(value);
+  return Number.isNaN(n) ? '-' : n.toFixed(1);
+};
+
+// 성적표 링크를 만들어 새 탭에서 바로 보여준다. (이름·연락처 인증은 자동 처리)
+const openReport = async (row: any) => {
+  if (!reportType.value || !reportAccess.value) return;
+  const type = reportType.value;
+  // 팝업 차단을 피하려고 클릭 직후 빈 창을 먼저 연다.
+  const win = window.open('', '_blank');
+  openingReportKey.value = row.key;
+  try {
+    let token = '';
+    let path = '';
+    let name = reportAccess.value.name;
+    let last4 = reportAccess.value.last4;
+
+    if (type === 'daily') {
+      const res = await reportApi.generateLink(row.target_id);
+      token = res.data.data?.token || '';
+      path = `/report/${token}`;
+    } else if (type === 'bimonthly') {
+      const res = await kakaoApi.generateBimonthlyLink(row.target_id);
+      token = res.data.data?.token || '';
+      path = `/report/bimonthly/${token}`;
+    } else {
+      name = row.access_name;
+      last4 = row.access_last4;
+      const res = await reservationApi.generateReportLink(row.target_id, name, last4);
+      token = res.data.data?.token || '';
+      path = `/report/level-test/${token}`;
+    }
+    if (!token) throw new Error('링크를 만들지 못했습니다.');
+
+    const url = `${window.location.origin}${path}?n=${encodeURIComponent(name)}&p=${encodeURIComponent(last4)}`;
+    if (win) win.location.href = url;
+    else window.open(url, '_blank');
+  } catch (err: any) {
+    win?.close();
+    alert(err.response?.data?.message || err.message || '성적표를 열 수 없습니다.');
+  } finally {
+    openingReportKey.value = '';
+  }
+};
 
 const openCounselingModal = async (student: Student) => {
   selectedStudentForCounseling.value = student;
@@ -961,6 +1251,10 @@ const toggleSelectAll = (event: Event) => {
 
 const toggleDateSort = () => {
   dateSortOrder.value = dateSortOrder.value === 'desc' ? 'asc' : 'desc';
+};
+
+const toggleWithdrawSort = () => {
+  withdrawSortOrder.value = withdrawSortOrder.value === 'desc' ? 'asc' : 'desc';
 };
 
 // 반 이동 모달 열기

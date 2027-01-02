@@ -93,6 +93,10 @@ export const studentApi = {
   // ?��?��?복�?)
   reEnroll: (id: number) => {
     return api.post<ApiResponse<Student>>(`/students/${id}/re-enroll`);
+  },
+  // 발송된 성적표 이력 (type: daily | bimonthly | leveltest)
+  getReportHistory: (id: number, params: { type: string; from?: string; to?: string }) => {
+    return api.get<ApiResponse<any[]> & { access?: { name: string; last4: string } }>(`/students/${id}/report-history`, { params });
   }
 };
 

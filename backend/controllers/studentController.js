@@ -1,4 +1,5 @@
 import { Student } from '../models/Student.js';
+import { StudentReportHistory } from '../models/StudentReportHistory.js';
 
 // 모든 학생 조회
 export const getAllStudents = async (req, res) => {
@@ -100,6 +101,53 @@ export const reEnrollStudent = async (req, res) => {
     res.status(500).json({
       success: false,
       message: '학생 재등록 처리 중 오류가 발생했습니다.',
+      error: error.message
+    });
+  }
+};
+
+// 학생별 발송된 성적표 이력 (type: daily | bimonthly | leveltest)
+export const getStudentReportHistory = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const type = req.query.type || 'daily';
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+    const student = await StudentReportHistory.getStudent(id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: '학생을 찾을 수 없습니다.' });
+    }
+
+    let rows = [];
+    if (type === 'leveltest') {
+      // 레벨테스트는 발송 여부와 기간에 관계없이 모두 보여준다.
+      rows = await StudentReportHistory.levelTest(student);
+    } else if (type === 'daily' || type === 'bimonthly') {
+      const { from, to } = req.query;
+      if (!datePattern.test(from || '') || !datePattern.test(to || '')) {
+        return res.status(400).json({ success: false, message: '조회 기간(from, to)을 YYYY-MM-DD 형식으로 입력해주세요.' });
+      }
+      if (from > to) {
+        return res.status(400).json({ success: false, message: '시작일이 종료일보다 늦을 수 없습니다.' });
+      }
+      rows = type === 'daily'
+        ? await StudentReportHistory.daily(id, from, to)
+        : await StudentReportHistory.bimonthly(id, from, to);
+    } else {
+      return res.status(400).json({ success: false, message: '성적표 종류가 올바르지 않습니다.' });
+    }
+
+    // 성적표 링크 인증에 쓰는 이름과 학부모 연락처 뒷 4자리
+    const last4 = String(student.parent_phone || '').replace(/\D/g, '').slice(-4) || '0000';
+    res.json({
+      success: true,
+      data: rows,
+      access: { name: student.name, last4 }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: '성적표 이력 조회 중 오류가 발생했습니다.',
       error: error.message
     });
   }

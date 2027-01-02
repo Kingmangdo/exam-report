@@ -465,6 +465,16 @@ onMounted(() => {
   // 토큰이 없으면 에러
   if (!token.value) {
     error.value = '유효하지 않은 링크입니다.';
+    return;
+  }
+
+  // 학생 관리 화면의 "성적표 보기"에서 열 때는 인증 정보를 넘겨 바로 보여준다.
+  const n = route.query.n;
+  const p = route.query.p;
+  if (typeof n === 'string' && typeof p === 'string' && n && p) {
+    authForm.value.student_name = n;
+    authForm.value.phone_last4 = p;
+    verifyAccess();
   }
 });
 </script>
